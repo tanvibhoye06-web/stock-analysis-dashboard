@@ -6,8 +6,8 @@ A Streamlit app that analyses stocks in Indian rupees, with technical analysis, 
 - Latest price for any ticker, converting foreign stocks to INR
 - Candlestick chart with SMA, volume, MACD and RSI
 - Rule-based BUY / SELL / HOLD trend signal
-- Random Forest and Linear Regression forecasts, tested on later data and compared with a naive baseline
-- Headline sentiment scoring with TextBlob
+- Random Forest, Linear Regression and XGBoost forecasts with time-series cross-validation and compared with a naive baseline
+- Headline sentiment scoring with finance keywords and TextBlob
 - CSV export
 
 ## Tech stack

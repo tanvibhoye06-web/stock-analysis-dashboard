@@ -10,6 +10,7 @@ def calc_tech_feats(df):
     df['RET_5'] = df['Close'].pct_change(5)
     return df
 
+
 def get_buy_sell_signal(df):
     if len(df) < 2:
         return "HOLD"

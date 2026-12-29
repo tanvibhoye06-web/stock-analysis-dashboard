@@ -1,4 +1,5 @@
 """Plotly technical-analysis chart."""
+import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
@@ -17,7 +18,7 @@ def create_advanced_chart(data, symbol):
         name='Price', increasing_line_color='#00ff88', decreasing_line_color='#ff4444'), row=1, col=1)
 
     # MAs
-    colors = ['#ff9500', '#007aff', '#5856d6']
+    colors = ['#ffd60a', '#e040fb']
     mas = [('SMA_20', 'SMA 20'), ('SMA_50', 'SMA 50')]
     for i, (ma_col, ma_name) in enumerate(mas):
         if ma_col in data.columns and not data[ma_col].isna().all():
@@ -32,15 +33,16 @@ def create_advanced_chart(data, symbol):
     macd = data['Close'].ewm(span=12).mean() - data['Close'].ewm(span=26).mean()
     macd_signal = macd.ewm(span=9).mean()
     macd_hist = macd - macd_signal
-    fig.add_trace(go.Scatter(x=data.index, y=macd, line=dict(color='#007aff', width=2), name='MACD'), row=3, col=1)
+    fig.add_trace(go.Scatter(x=data.index, y=macd, line=dict(color='#00e5ff', width=2), name='MACD'), row=3, col=1)
     fig.add_trace(go.Scatter(x=data.index, y=macd_signal, line=dict(color='#ff9500', width=2), name='Signal'), row=3, col=1)
     histogram_colors = ['#00ff88' if val >= 0 else '#ff4444' for val in macd_hist]
     fig.add_trace(go.Bar(x=data.index, y=macd_hist, marker_color=histogram_colors, name='Histogram', opacity=0.6), row=3, col=1)
 
     # RSI
     delta = data['Close'].diff()
-    gain = delta.where(delta > 0, 0).rolling(window=14).mean()
-    loss = -delta.where(delta < 0, 0).rolling(window=14).mean()
+    # Wilder's smoothing
+    gain = delta.clip(lower=0).ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+    loss = (-delta.clip(upper=0)).ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
     rs = gain / loss
     rsi = 100 - (100 / (1 + rs))
     fig.add_trace(go.Scatter(x=data.index, y=rsi, line=dict(color='#af52de', width=2), name='RSI'), row=4, col=1)
@@ -57,5 +59,11 @@ def create_advanced_chart(data, symbol):
 
     for i in range(1, 4):
         fig.update_xaxes(showticklabels=False, row=i, col=1)
+
+    # No range slider, and hide weekends and market holidays
+    days = data.index.strftime('%Y-%m-%d')
+    holidays = [d for d in pd.bdate_range(days[0], days[-1]).strftime('%Y-%m-%d') if d not in set(days)]
+    fig.update_layout(xaxis_rangeslider_visible=False)
+    fig.update_xaxes(rangebreaks=[dict(bounds=['sat', 'mon']), dict(values=holidays)])
 
     return fig
